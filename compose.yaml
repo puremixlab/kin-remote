@@ -1,12 +1,12 @@
-name: kinpage-relay
+name: kin-remote
 services:
-  kinpage-relay:
+  kin-remote:
     build:
       context: .
       args:
         RELAY_REVISION: ${RELAY_IMAGE_TAG:-local}
-    image: kinpage-relay:${RELAY_IMAGE_TAG:-local}
-    container_name: kinpage-relay
+    image: kin-remote:${RELAY_IMAGE_TAG:-local}
+    container_name: kin-remote
     command: ["-listen", "0.0.0.0:8781", "-behind-proxy"]
     restart: unless-stopped
     read_only: true

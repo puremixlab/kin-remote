@@ -1,4 +1,4 @@
-module github.com/puremixlab/kinpage-relay
+module github.com/puremixlab/kin-remote
 
 go 1.27.4
 

@@ -1,4 +1,4 @@
-# Kinpage Relay
+# kin-remote
 
 邻页远程发布的中继服务。Windows 桌面主动建立 WSS 连接，手机通过 HTTPS 把请求发送给指定桌面。中继在内存中维护在线连接。设备授权、稿件和发布队列由 Windows 桌面管理。
 
@@ -8,13 +8,13 @@
 
 ```sh
 go test ./...
-go build -o kinpage-relay ./cmd/kinpage-relay
-./kinpage-relay -listen 127.0.0.1:8781
+go build -o kin-remote ./cmd/kin-remote
+./kin-remote -listen 127.0.0.1:8781
 ```
 
 ## Docker 部署
 
-线上地址为 `https://connect.ethna.me`。Compose 从 Go 源码构建镜像，将中继接入 Nginx 所在的私有 Docker 网络。已有部署使用 `my_net`，其他部署可以通过 `KINPAGE_PROXY_NETWORK` 指定同一个网络。Nginx 从私有网络访问 `kinpage-relay:8781`。
+线上地址为 `https://connect.ethna.me`。Compose 从 Go 源码构建镜像，将中继接入 Nginx 所在的私有 Docker 网络。已有部署使用 `my_net`，其他部署可以通过 `KINPAGE_PROXY_NETWORK` 指定同一个网络。Nginx 从私有网络访问 `kin-remote:8781`。
 
 ```sh
 export RELAY_IMAGE_TAG="$(git rev-parse HEAD)"
@@ -30,6 +30,8 @@ curl -fsS -o /dev/null -w '%{http_code}\n' https://connect.ethna.me/healthz
 ```
 
 健康检查返回 `204`。替换中继容器后，Windows 会重新建立连接，手机可继续使用已有的配对身份和任务 ID。回滚时，将 `RELAY_IMAGE_TAG` 指向本机保留的上一版镜像，再运行 `docker compose up -d --no-build`。
+
+从旧部署升级时，先启动新容器，再替换并重载 Nginx 站点配置。公网健康检查通过后，停止旧容器，让桌面连接到新容器。
 
 ## /remote/v1 接口
 

@@ -12,7 +12,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/puremixlab/kinpage-relay/internal/relay"
+	"github.com/puremixlab/kin-remote/internal/relay"
 )
 
 func main() {
@@ -46,7 +46,7 @@ func main() {
 		broker.Close()
 		_ = server.Close()
 	}()
-	log.Printf("Kinpage relay listening on %s", *listen)
+	log.Printf("kin-remote listening on %s", *listen)
 	if *certificate == "" {
 		err = server.ListenAndServe()
 	} else {

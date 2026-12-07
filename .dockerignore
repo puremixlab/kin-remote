@@ -1,7 +1,7 @@
 .git
 .env
 dist
-kinpage-relay
-kinpage-relay.exe
+kin-remote
+kin-remote.exe
 **/*.pem
 **/*.key
