@@ -1,0 +1,40 @@
+# Kinpage Relay
+
+邻页远程发布的中继服务。Windows 桌面主动建立 WSS 连接，手机通过 HTTPS 把请求发送给指定桌面。中继在内存中维护在线连接。设备授权、稿件和发布队列由 Windows 桌面管理。
+
+## 构建和测试
+
+使用 Go 1.27.4。
+
+```sh
+go test ./...
+go build -o kinpage-relay ./cmd/kinpage-relay
+./kinpage-relay -listen 127.0.0.1:8781
+```
+
+## Docker 部署
+
+线上地址为 `https://connect.ethna.me`。Compose 从 Go 源码构建镜像，将中继接入 Nginx 所在的私有 Docker 网络。已有部署使用 `my_net`，其他部署可以通过 `KINPAGE_PROXY_NETWORK` 指定同一个网络。Nginx 从私有网络访问 `kinpage-relay:8781`。
+
+```sh
+export RELAY_IMAGE_TAG="$(git rev-parse HEAD)"
+docker compose config --quiet
+docker compose build
+docker compose up -d --no-build
+```
+
+Nginx 的站点配置位于 [deploy/nginx/connect.ethna.me.conf](deploy/nginx/connect.ethna.me.conf)。首次部署时，将其装入现有 Nginx 的虚拟主机目录，并将所用 TLS 证书挂载到配置中的路径。修改 Nginx 配置后，执行 `nginx -t` 并重载。代理保留路径、查询参数、授权头、发布幂等键和 WebSocket Upgrade。
+
+```sh
+curl -fsS -o /dev/null -w '%{http_code}\n' https://connect.ethna.me/healthz
+```
+
+健康检查返回 `204`。替换中继容器后，Windows 会重新建立连接，手机可继续使用已有的配对身份和任务 ID。回滚时，将 `RELAY_IMAGE_TAG` 指向本机保留的上一版镜像，再运行 `docker compose up -d --no-build`。
+
+## /remote/v1 接口
+
+- Windows 通过 `GET /remote/v1/connect` 升级到 WebSocket，使用安装凭据作为 Bearer。中继用该凭据的 SHA-256 摘要标识目标桌面。
+- 手机使用 `/remote/v1/desktops/{hostId}/` 下的 `POST pair`、`GET mobile/workspace`、`GET mobile/sites`、`GET/POST mobile/publish-tasks` 和 `GET mobile/publish-tasks/{taskId}`，携带自己的 Bearer 凭据。
+- 中继将方法、路径、查询参数、请求体、设备凭据、`X-Kinpage-Desktop-Id` 和 `Idempotency-Key` 传给目标桌面。桌面核对设备权限并返回状态码和响应体。桌面离线时中继返回 `503`。
+
+WebSocket 请求帧使用 `id`、`method`、`path`、`query`、`credential`、`desktopId`、`operationId` 和 `body`。响应帧使用相同的 `id`，以及 `status` 和 `body`。`body` 是 Base64 编码的字节数据。现有桌面和手机的连接地址与协议版本以这份接口为准。

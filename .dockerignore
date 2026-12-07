@@ -1,0 +1,7 @@
+.git
+.env
+dist
+kinpage-relay
+kinpage-relay.exe
+**/*.pem
+**/*.key

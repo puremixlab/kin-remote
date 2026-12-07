@@ -1,0 +1,26 @@
+name: kinpage-relay
+services:
+  kinpage-relay:
+    build:
+      context: .
+      args:
+        RELAY_REVISION: ${RELAY_IMAGE_TAG:-local}
+    image: kinpage-relay:${RELAY_IMAGE_TAG:-local}
+    container_name: kinpage-relay
+    command: ["-listen", "0.0.0.0:8781", "-behind-proxy"]
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 384m
+    pids_limit: 128
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+    networks: [proxy]
+networks:
+  proxy:
+    name: ${KINPAGE_PROXY_NETWORK:-my_net}
+    external: true
