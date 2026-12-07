@@ -14,7 +14,7 @@ go build -o kin-remote ./cmd/kin-remote
 
 ## Docker 部署
 
-线上地址为 `https://connect.ethna.me`。Compose 从 Go 源码构建镜像，将中继接入 Nginx 所在的私有 Docker 网络。已有部署使用 `my_net`，其他部署可以通过 `KINPAGE_PROXY_NETWORK` 指定同一个网络。Nginx 从私有网络访问 `kin-remote:8781`。
+公网入口为 `https://remote.ethna.me`。已配对设备可通过 `https://connect.ethna.me` 继续连接同一个中继。Compose 从 Go 源码构建镜像，将中继接入 Nginx 所在的私有 Docker 网络。已有部署使用 `my_net`，其他部署可以通过 `KINPAGE_PROXY_NETWORK` 指定同一个网络。Nginx 从私有网络访问 `kin-remote:8781`。
 
 ```sh
 export RELAY_IMAGE_TAG="$(git rev-parse HEAD)"
@@ -23,10 +23,10 @@ docker compose build
 docker compose up -d --no-build
 ```
 
-Nginx 的站点配置位于 [deploy/nginx/connect.ethna.me.conf](deploy/nginx/connect.ethna.me.conf)。首次部署时，将其装入现有 Nginx 的虚拟主机目录，并将所用 TLS 证书挂载到配置中的路径。修改 Nginx 配置后，执行 `nginx -t` 并重载。代理保留路径、查询参数、授权头、发布幂等键和 WebSocket Upgrade。
+Nginx 的站点配置位于 [deploy/nginx/remote.ethna.me.conf](deploy/nginx/remote.ethna.me.conf)。将其装入 Nginx 的虚拟主机目录，已有部署可用它接替原站点配置。Cloudflare DNS 为公网入口启用代理，Nginx 的 TLS 证书需覆盖配置中启用的域名。修改 Nginx 配置后，执行 `nginx -t` 并重载。代理保留路径、查询参数、授权头、发布幂等键和 WebSocket Upgrade。
 
 ```sh
-curl -fsS -o /dev/null -w '%{http_code}\n' https://connect.ethna.me/healthz
+curl -fsS -o /dev/null -w '%{http_code}\n' https://remote.ethna.me/healthz
 ```
 
 健康检查返回 `204`。替换中继容器后，Windows 会重新建立连接，手机可继续使用已有的配对身份和任务 ID。回滚时，将 `RELAY_IMAGE_TAG` 指向本机保留的上一版镜像，再运行 `docker compose up -d --no-build`。
